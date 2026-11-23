@@ -1,0 +1,65 @@
+.gitignore
+  s_d1769791263361::t_496678afcd1bba 1-28
+.impeccable/surfaces/home.md
+  s_d1769791263361::t_474b36827ea1f0 1-19
+.vscode/extensions.json
+  s_d1769791263361::t_270582a9012dbd 1-4
+.vscode/launch.json
+  s_d1769791263361::t_3e7091bbc53e87 1-11
+AGENTS.md
+  s_d1769791263361::t_a990bf4e08e686 1-22
+PRODUCT.md
+  s_d1769791263361::t_d307b4e312d4c8 1-27
+README.md
+  s_d1769791263361::t_2d05093a8a4960 1-38
+astro.config.mjs
+  s_d1769791263361::t_260d561fa0165b 1-14
+public/favicon.svg
+  s_d1769791263361::t_93b22e6eb2c0f3 1
+src/components/Head.astro
+  s_d1769791263361::t_edbc540fc3fb88 1-36
+src/components/SiteFooter.astro
+  s_d1769791263361::t_0fc9a4a7b7db65 1-34
+src/components/SiteHeader.astro
+  s_d1769791263361::t_64febf7d71941f 1-68
+src/content.config.ts
+  s_d1769791263361::t_2c20dfc19ee72d 1-17
+src/content/blog/ps5-discord-pi-zero/index.md
+  s_d1769791263361::t_49efd764eaa1e3 1-311
+src/layouts/Post.astro
+  s_d1769791263361::t_f00128418caf75 1-188
+src/pages/404.astro
+  s_d1769791263361::t_2a62e0c97804a5 1-43
+src/pages/blog/[...slug].astro
+  s_d1769791263361::t_1c2fc5f777ab77 1-20
+src/pages/blog/index.astro
+  s_d1769791263361::t_3b0bc137a15788 1-108
+src/pages/index.astro
+  s_d1769791263361::t_2fce84889a32a5 1-196
+src/pages/rss.xml.js
+  s_d1769791263361::t_89f68e20924e86 1-18
+src/scripts/scene.ts
+  s_d1769791263361::t_d1e34d4a224497 1-528
+src/styles/global.css
+  s_d1769791263361::t_6d3e49f982564c 1-88
+tsconfig.json
+  s_d1769791263361::t_6888784f7444a6 1-5
+wrangler.jsonc
+  s_d1769791263361::t_8b68ca54ce1f5b 1-10
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "964b0e07f9ce748fbe7888925e3bb7d1bc01a1c8",
+  "prompts": {},
+  "sessions": {
+    "s_d1769791263361": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "60149bbb-a050-4482-991c-07bc877a5ec3",
+        "model": "claude-mythos-5-2"
+      },
+      "human_author": "BerkayClik <31419720+BerkayClik@users.noreply.github.com>"
+    }
+  }
+}
