@@ -1,0 +1,43 @@
+---
+import Head from '../components/Head.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+import SiteHeader from '../components/SiteHeader.astro';
+import { SITE_TITLE } from '../consts';
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<Head title={`Not found | ${SITE_TITLE}`} description="This page does not exist." />
+	</head>
+	<body class="page">
+		<SiteHeader />
+		<main>
+			<h1>Nothing here</h1>
+			<p>This page does not exist. <a href="/">Back to the ball</a> or <a href="/blog/">read the blog</a>.</p>
+		</main>
+		<SiteFooter />
+	</body>
+</html>
+
+<style>
+	main {
+		max-width: 44rem;
+		margin: 0 auto;
+		padding: 4rem 1.25rem 0;
+	}
+	h1 {
+		margin: 0 0 1rem;
+		font-family: var(--font-display);
+		font-size: 2.6rem;
+		font-stretch: 116%;
+		font-weight: 780;
+		letter-spacing: -0.03em;
+	}
+	a {
+		color: var(--link);
+		text-decoration-color: var(--sun);
+		text-decoration-thickness: 2px;
+		text-underline-offset: 4px;
+	}
+</style>

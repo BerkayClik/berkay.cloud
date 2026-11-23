@@ -1,0 +1,16 @@
+{
+	// Static site on Cloudflare Workers: `npm run build`, then `npx wrangler deploy`.
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "berkay-cloud",
+	"account_id": "dff034ae8e0eeff1037e9e757b094142",
+	"compatibility_date": "2026-11-01",
+	"workers_dev": true,
+	"routes": [
+		{ "pattern": "berkay.cloud", "custom_domain": true },
+		{ "pattern": "www.berkay.cloud", "custom_domain": true }
+	],
+	"assets": {
+		"directory": "./dist",
+		"not_found_handling": "404-page"
+	}
+}

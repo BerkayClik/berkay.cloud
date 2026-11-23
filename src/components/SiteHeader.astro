@@ -1,0 +1,68 @@
+---
+import { Image } from 'astro:assets';
+import avatar from '../assets/berkay.png';
+import { LINKEDIN_URL, SITE_TITLE } from '../consts';
+---
+
+<header class="site-header">
+	<a class="home" href="/">
+		<Image src={avatar} width={80} height={80} alt="" />
+		<span>{SITE_TITLE}</span>
+	</a>
+	<nav aria-label="Main">
+		<a href="/blog/" aria-current={Astro.url.pathname.startsWith('/blog') ? 'page' : undefined}>Blog</a>
+		<a href={LINKEDIN_URL} target="_blank" rel="noopener noreferrer">Contact</a>
+	</nav>
+</header>
+
+<style>
+	.site-header {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem 1.5rem;
+		width: 100%;
+		max-width: 42rem;
+		margin: 0 auto;
+		padding: 1.5rem 1.25rem 0;
+		font-family: var(--font-display);
+	}
+	.home {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.75rem;
+		color: var(--text);
+		font-size: 1.05rem;
+		font-stretch: 118%;
+		font-weight: 750;
+		letter-spacing: -0.01em;
+		text-decoration: none;
+	}
+	.home img {
+		width: 40px;
+		height: 40px;
+		border-radius: 50%;
+	}
+	nav {
+		display: flex;
+		gap: 1.5rem;
+	}
+	nav a {
+		padding-bottom: 0.2rem;
+		color: var(--text);
+		font-stretch: 108%;
+		font-weight: 600;
+		text-decoration: none;
+		background: linear-gradient(var(--sun), var(--sun)) left bottom / 100% 2px no-repeat;
+		transition: background-size 320ms var(--ease-out);
+	}
+	nav a:hover {
+		background-size: 100% 5px;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		nav a {
+			transition: none;
+		}
+	}
+</style>

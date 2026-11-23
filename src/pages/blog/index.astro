@@ -1,0 +1,125 @@
+---
+import Head from '../../components/Head.astro';
+import SiteFooter from '../../components/SiteFooter.astro';
+import SiteHeader from '../../components/SiteHeader.astro';
+import { SITE_DESCRIPTION, SITE_TITLE } from '../../consts';
+import { formatDate, getPieces, languageName, urlOf } from '../../posts';
+
+const pieces = await getPieces();
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<Head title={`Blog | ${SITE_TITLE}`} description={SITE_DESCRIPTION} />
+	</head>
+	<body class="page">
+		<SiteHeader />
+		<main>
+			<h1>Blog</h1>
+			<ul>
+				{
+					pieces.map(([lead, ...others]) =>
+						lead ? (
+							<li>
+								<a class="lead" href={urlOf(lead)} lang={lead.data.lang}>
+									<h2>{lead.data.title}</h2>
+									<p>{lead.data.description}</p>
+								</a>
+								<p class="facts">
+									<time datetime={lead.data.pubDate.toISOString().slice(0, 10)}>{formatDate(lead)}</time>
+									<span>{languageName(lead)}</span>
+									{others.map((other) => (
+										<a href={urlOf(other)} lang={other.data.lang} hreflang={other.data.lang}>
+											{languageName(other)}
+										</a>
+									))}
+								</p>
+							</li>
+						) : null,
+					)
+				}
+			</ul>
+		</main>
+		<SiteFooter />
+	</body>
+</html>
+
+<style>
+	main {
+		max-width: 42rem;
+		margin: 0 auto;
+		padding: 4.5rem 1.25rem 0;
+	}
+	h1 {
+		margin: 0 0 2.5rem;
+		font-family: var(--font-display);
+		font-size: clamp(2.6rem, 8vw, 4.5rem);
+		font-stretch: 125%;
+		font-weight: 800;
+		letter-spacing: -0.03em;
+		line-height: 0.95;
+	}
+	ul {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		border-top: 1px solid var(--line);
+	}
+	li {
+		border-bottom: 1px solid var(--line);
+	}
+	li {
+		padding: 1.75rem 0;
+	}
+	.lead {
+		display: block;
+		color: var(--text);
+		text-decoration: none;
+	}
+	h2 {
+		display: inline;
+		margin: 0;
+		font-family: var(--font-display);
+		font-size: clamp(1.4rem, 3.6vw, 1.9rem);
+		font-stretch: 110%;
+		font-weight: 740;
+		letter-spacing: -0.02em;
+		line-height: 1.2;
+		background: linear-gradient(var(--sun), var(--sun)) left bottom / 0% 3px no-repeat;
+		transition: background-size 420ms var(--ease-out);
+	}
+	.lead:hover h2 {
+		background-size: 100% 3px;
+	}
+	.lead p {
+		max-width: 60ch;
+		margin: 0.7rem 0 0;
+		color: var(--muted);
+		font-size: 1.05rem;
+		line-height: 1.6;
+	}
+	.facts {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.3rem 1.1rem;
+		margin: 0.9rem 0 0;
+		color: var(--muted);
+		font-family: var(--font-display);
+		font-size: 0.9rem;
+		font-weight: 500;
+		font-variant-numeric: tabular-nums;
+	}
+	.facts a {
+		padding-bottom: 0.1rem;
+		color: var(--text);
+		font-weight: 600;
+		text-decoration: none;
+		background: linear-gradient(var(--sun), var(--sun)) left bottom / 100% 2px no-repeat;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		h2 {
+			transition: none;
+		}
+	}
+</style>

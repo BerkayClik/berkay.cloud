@@ -1,0 +1,28 @@
+---
+import { getCollection, render } from 'astro:content';
+import Post from '../../layouts/Post.astro';
+import { type Post as BlogPost, pieceOf } from '../../posts';
+
+export async function getStaticPaths() {
+	const posts = await getCollection('blog');
+	return posts.map((post) => ({
+		params: { slug: post.id },
+		props: {
+			post,
+			// Other language versions of the same piece, if any.
+			versions: posts.filter((other) => pieceOf(other) === pieceOf(post)),
+		},
+	}));
+}
+interface Props {
+	post: BlogPost;
+	versions: BlogPost[];
+}
+
+const { post, versions } = Astro.props;
+const { Content } = await render(post);
+---
+
+<Post post={post} versions={versions}>
+	<Content />
+</Post>

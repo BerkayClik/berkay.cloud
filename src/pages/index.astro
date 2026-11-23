@@ -1,0 +1,196 @@
+---
+import avatar from '../assets/berkay.png';
+import Head from '../components/Head.astro';
+import { LINKEDIN_URL, SITE_DESCRIPTION, SITE_TITLE } from '../consts';
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<Head title={SITE_TITLE} description={SITE_DESCRIPTION} />
+	</head>
+	<body>
+		<main class="stage">
+			<canvas id="sky" data-ball={avatar.src} aria-hidden="true"></canvas>
+			<img class="still" src={avatar.src} width="200" height="200" alt="" />
+
+			<header class="top">
+				<h1>Berkay <span>Çelik</span></h1>
+				<nav aria-label="Main">
+					<a href="/blog/">
+						Blog
+						<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4" /></svg>
+					</a>
+					<a href={LINKEDIN_URL} target="_blank" rel="noopener noreferrer">
+						Contact
+						<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12l8-8M6 4h6v6" /></svg>
+					</a>
+				</nav>
+			</header>
+
+			<p class="how">
+				<span class="fine">Move to steer it. Click to make it jump. Sweep through it to knock it away.</span>
+				<span class="touch">Tap anywhere and it jumps there.</span>
+			</p>
+		</main>
+
+		<script>
+			import { startScene } from '../scripts/scene';
+
+			const canvas = document.querySelector<HTMLCanvasElement>('#sky');
+			const source = canvas?.dataset.ball;
+			if (canvas && source) {
+				const image = new Image();
+				image.addEventListener('load', () => {
+					try {
+						startScene(canvas, image);
+						document.documentElement.classList.add('scene-ready');
+					} catch {
+						// No WebGL: the still picture and the sky gradient stay.
+					}
+				});
+				image.src = source;
+			}
+		</script>
+
+		<style>
+			html,
+			body {
+				height: 100%;
+				overflow: hidden;
+			}
+			body {
+				--focus: var(--sun);
+				background: linear-gradient(#06184f 0%, #0d2f8f 22%, #6f86cf 34%, #f3a66b 40%, #d9d6ea 41%, #8f9ccf 100%);
+				color: #ffffff;
+			}
+			.stage {
+				position: fixed;
+				inset: 0;
+				touch-action: manipulation;
+			}
+			canvas {
+				position: absolute;
+				inset: 0;
+				width: 100%;
+				height: 100%;
+				display: block;
+				opacity: 0;
+				transition: opacity 900ms var(--ease-out);
+			}
+			:global(.scene-ready) canvas {
+				opacity: 1;
+			}
+			/* Stands in until the scene is up, and stays when WebGL or scripts are off. */
+			.still {
+				position: absolute;
+				left: 50%;
+				bottom: 26%;
+				translate: -50% 0;
+				border-radius: 50%;
+				box-shadow: 0 30px 40px -18px rgba(11, 27, 58, 0.55);
+			}
+			:global(.scene-ready) .still {
+				display: none;
+			}
+
+			.top {
+				position: relative;
+				z-index: 1;
+				display: flex;
+				flex-wrap: wrap;
+				align-items: flex-start;
+				justify-content: space-between;
+				gap: 1.5rem 2rem;
+				padding: clamp(1.5rem, 5.5vh, 3.5rem) clamp(1.25rem, 4.5vw, 4rem) 0;
+				pointer-events: none;
+			}
+			h1 {
+				margin: 0;
+				font-family: var(--font-display);
+				font-size: clamp(2.6rem, 7.4vw, 6rem);
+				font-stretch: 125%;
+				font-weight: 800;
+				letter-spacing: -0.03em;
+				line-height: 0.92;
+				text-wrap: balance;
+			}
+			h1 span {
+				display: block;
+			}
+			nav {
+				display: flex;
+				gap: clamp(1.25rem, 3vw, 2.5rem);
+				padding-top: clamp(0.4rem, 1.4vw, 1.1rem);
+				pointer-events: auto;
+			}
+			nav a {
+				display: inline-flex;
+				align-items: center;
+				gap: 0.5rem;
+				padding-bottom: 0.4rem;
+				color: #ffffff;
+				font-family: var(--font-display);
+				font-size: clamp(1.2rem, 1.6vw, 1.35rem);
+				font-stretch: 112%;
+				font-weight: 650;
+				letter-spacing: 0.01em;
+				text-decoration: none;
+				background: linear-gradient(var(--sun), var(--sun)) left bottom / 100% 2px no-repeat;
+				transition: background-size 320ms var(--ease-out);
+			}
+			nav a:hover {
+				background-size: 100% 6px;
+			}
+			nav svg {
+				width: 0.9em;
+				height: 0.9em;
+				fill: none;
+				stroke: currentColor;
+				stroke-width: 1.8;
+				stroke-linecap: round;
+				stroke-linejoin: round;
+				transition: translate 320ms var(--ease-out);
+			}
+			nav a:hover svg {
+				translate: 3px 0;
+			}
+
+			.how {
+				position: absolute;
+				z-index: 1;
+				left: clamp(1.25rem, 4.5vw, 4rem);
+				bottom: clamp(1.25rem, 4.5vh, 2.75rem);
+				max-width: 30ch;
+				margin: 0;
+				color: var(--ink);
+				font-family: var(--font-display);
+				font-size: 0.95rem;
+				font-weight: 500;
+				line-height: 1.45;
+				pointer-events: none;
+			}
+			.how .touch {
+				display: none;
+			}
+			@media (pointer: coarse) {
+				nav a {
+					padding-block: 0.7rem;
+				}
+				.how .fine {
+					display: none;
+				}
+				.how .touch {
+					display: inline;
+				}
+			}
+			@media (prefers-reduced-motion: reduce) {
+				canvas,
+				nav a,
+				nav svg {
+					transition: none;
+				}
+			}
+		</style>
+	</body>
+</html>

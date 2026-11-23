@@ -1,0 +1,88 @@
+/* One world for the whole site: the sky above the clouds, late afternoon.
+   The landing page is the place itself; the blog borrows its air and its ink. */
+:root {
+	--zenith: #0a2a78;
+	--cobalt: #1b55c9;
+	--haze: #f1c9a2;
+	--sun: #ffc247;
+	--ink: #0b1b3a;
+
+	--page: #f2f5fb;
+	--surface: #e6ecf7;
+	--text: #0b1b3a;
+	--muted: #47597d;
+	--line: #d3dceb;
+	--link: #1247b8;
+	--focus: #1247b8;
+	--code-bg: #e4ebf7;
+
+	--font-display: 'Archivo Variable', 'Helvetica Neue', Arial, sans-serif;
+	--font-body: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+	--font-mono: ui-monospace, 'SF Mono', 'Cascadia Code', Menlo, Consolas, monospace;
+	--ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+	color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+	:root {
+		--page: #07132e;
+		--surface: #0d1f47;
+		--text: #e9eefb;
+		--muted: #a1b2d6;
+		--line: #1b3162;
+		--link: #93b7ff;
+		--focus: #ffc247;
+		--code-bg: #0b1b40;
+	}
+}
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+html {
+	scrollbar-color: var(--muted) var(--page);
+}
+
+body {
+	margin: 0;
+	font-family: var(--font-body);
+	background: var(--page);
+	color: var(--text);
+	-webkit-font-smoothing: antialiased;
+	text-rendering: optimizeLegibility;
+}
+
+::selection {
+	background: var(--sun);
+	color: var(--ink);
+}
+
+:focus-visible {
+	outline: 2px solid var(--focus);
+	outline-offset: 4px;
+	border-radius: 2px;
+}
+
+/* Blog pages: the footer sits at the bottom of a short page, not in the middle. */
+.page {
+	display: flex;
+	flex-direction: column;
+	min-height: 100dvh;
+}
+.page > main {
+	flex: 1;
+	width: 100%;
+}
+
+.sr-only {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
