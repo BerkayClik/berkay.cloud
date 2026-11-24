@@ -28,27 +28,173 @@ import { LINKEDIN_URL, SITE_DESCRIPTION, SITE_TITLE } from '../consts';
 				</nav>
 			</header>
 
-			<p class="how">
-				<span class="fine">Move to steer it. Click to make it jump. Sweep through it to knock it away.</span>
-				<span class="touch">Tap anywhere and it jumps there.</span>
-			</p>
+			<footer class="foot">
+				<p class="how">
+					<span class="fine">Move to steer it. Click to make it jump. Sweep through it to knock it away.</span>
+					<span class="touch">Tap anywhere and it jumps there.</span>
+				</p>
+				<div class="below" id="below" hidden>
+					<p class="report" id="report"></p>
+					<p class="source" id="source" hidden>
+						City guessed from your IP address, which is not stored. Weather data by <a
+							href="https://open-meteo.com/"
+							target="_blank"
+							rel="noopener noreferrer">Open-Meteo</a
+						>.
+					</p>
+					<nav class="preview" id="preview" aria-label="Preview a sky" hidden></nav>
+				</div>
+			</footer>
 		</main>
 
 		<script>
 			import { startScene } from '../scripts/scene';
+			import {
+				SKY_STATES,
+				conditionFromCode,
+				conditionFromState,
+				isSkyState,
+				type Condition,
+				type SkyReport,
+			} from '../sky/conditions';
+			import { LOOKS, deckIsDark, lookFor, topEdge, type Look } from '../sky/looks';
+
+			/** Countries that read temperature in Fahrenheit. */
+			const FAHRENHEIT = new Set(['US', 'BS', 'KY', 'LR', 'PW', 'FM', 'MH']);
+
+			interface Sky {
+				condition: Condition;
+				look: Look;
+				report: string;
+				/** True when the weather is live data, so its source is credited. */
+				live: boolean;
+			}
+
+			const fallback = (report: string): Sky => ({
+				condition: conditionFromState('cloudy'),
+				look: LOOKS.cloudy,
+				report,
+				live: false,
+			});
+
+			function skyFromReport(data: SkyReport | null): Sky {
+				if (!data) return fallback('No weather report came through, so this is the usual evening.');
+				const place = data.city ? `Below us: ${data.city}. ` : 'Below us: ';
+				const condition = data.weather ? conditionFromCode(data.weather.code) : null;
+				if (!data.weather || !condition) {
+					return fallback(
+						data.city
+							? `${place}No weather report for it right now, so this is the usual evening.`
+							: "Couldn't tell which city is below, so this is the usual evening.",
+					);
+				}
+				const fahrenheit = data.country !== null && FAHRENHEIT.has(data.country);
+				const value = Math.round(fahrenheit ? data.weather.tempC * 1.8 + 32 : data.weather.tempC);
+				// A real minus sign, and the unit kept on the same line as its number.
+				const degrees = `${value < 0 ? '\u2212' : ''}${String(Math.abs(value))}\u00a0${fahrenheit ? '°F' : '°C'}`;
+				const label = data.city ? condition.label : condition.label.toLowerCase();
+				// Wind below moves the deck: a still day barely drifts, a gale streams past.
+				const look = lookFor(condition);
+				const wind = Math.min(1.6, Math.max(0.6, 0.6 + data.weather.windKmh / 30));
+				return {
+					condition,
+					look: { ...look, drift: look.drift * wind },
+					report: `${place}${label}, ${degrees}.`,
+					live: true,
+				};
+			}
+
+			const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+			const params = new URLSearchParams(window.location.search);
+			const forced = params.get('sky');
+			const preview = isSkyState(forced) ? forced : null;
+
+			// `?sky=rain` shows one sky at full strength; `&amount=0.5` shows a shallower version of it.
+			const amount = Number(params.get('amount'));
+			const previewed: Condition | null = preview
+				? { ...conditionFromState(preview), amount: amount > 0 && amount <= 1 ? amount : 1 }
+				: null;
+
+			const incoming: Promise<Sky> = previewed
+				? Promise.resolve({
+						condition: previewed,
+						look: lookFor(previewed),
+						report: `Preview: ${(previewed.state === 'rain' && previewed.amount < 0.7 ? 'Light rain' : previewed.label).toLowerCase()}.`,
+						live: false,
+					})
+				: fetch('/api/sky', { headers: { Accept: 'application/json' } })
+						.then((response) => (response.ok ? (response.json() as Promise<SkyReport>) : null))
+						.catch(() => null)
+						.then(skyFromReport);
+
+			/** Sets the words. `turning` is true when the sky is still on its way to this weather. */
+			function announce(sky: Sky, turning: boolean): void {
+				const root = document.documentElement;
+				root.dataset.sky = sky.condition.state;
+				document.querySelector('meta[name="theme-color"]')?.setAttribute('content', topEdge(sky.condition));
+				// The ink on the deck changes when the deck does, not before.
+				const deck = deckIsDark(sky.condition) ? 'dark' : 'light';
+				if (turning) setTimeout(() => (root.dataset.deck = deck), 1100);
+				else root.dataset.deck = deck;
+				const below = document.querySelector<HTMLElement>('#below');
+				const report = document.querySelector<HTMLElement>('#report');
+				const source = document.querySelector<HTMLElement>('#source');
+				const switcher = document.querySelector<HTMLElement>('#preview');
+				if (!below || !report || !source || !switcher) return;
+				report.textContent = sky.report;
+				source.hidden = !sky.live;
+				if (preview && switcher.childElementCount === 0) {
+					const shown = `${preview}${sky.condition.amount < 1 ? `&amount=${String(sky.condition.amount)}` : ''}`;
+					const skies = SKY_STATES.flatMap((state) =>
+						state === 'rain'
+							? [
+									{ query: 'rain&amount=0.5', label: 'Light rain' },
+									{ query: 'rain', label: 'Rain' },
+								]
+							: [{ query: state as string, label: conditionFromState(state).label }],
+					);
+					for (const { query, label } of skies) {
+						const link = document.createElement('a');
+						link.href = `?sky=${query}`;
+						link.textContent = label;
+						if (query === shown) link.setAttribute('aria-current', 'true');
+						switcher.append(link);
+					}
+					const live = document.createElement('a');
+					live.href = window.location.pathname;
+					live.textContent = 'Live weather';
+					switcher.append(live);
+					switcher.hidden = false;
+				}
+				below.hidden = false;
+			}
 
 			const canvas = document.querySelector<HTMLCanvasElement>('#sky');
 			const source = canvas?.dataset.ball;
 			if (canvas && source) {
 				const image = new Image();
 				image.addEventListener('load', () => {
-					try {
-						startScene(canvas, image);
-						document.documentElement.classList.add('scene-ready');
-					} catch {
-						// No WebGL: the still picture and the sky gradient stay.
-					}
+					// Give the weather a moment to arrive so the sky can open already in it.
+					const patience = new Promise<null>((resolve) => setTimeout(resolve, 700, null));
+					void Promise.race([incoming, patience]).then((first) => {
+						try {
+							const scene = startScene(canvas, image, first ? first.look : LOOKS.cloudy);
+							document.documentElement.classList.add('scene-ready');
+							if (first) {
+								announce(first, false);
+							} else {
+								void incoming.then((late) => {
+									scene.setLook(late.look);
+									announce(late, !reducedMotion);
+								});
+							}
+						} catch {
+							// No WebGL: the still picture and the sky gradient stay, and so do the words.
+							void incoming.then((sky) => announce({ ...sky, condition: conditionFromState('cloudy') }, false));
+						}
+					});
 				});
+				image.addEventListener('error', () => void incoming.then((sky) => announce({ ...sky, condition: conditionFromState('cloudy') }, false)));
 				image.src = source;
 			}
 		</script>
@@ -118,13 +264,13 @@ import { LINKEDIN_URL, SITE_DESCRIPTION, SITE_TITLE } from '../consts';
 			h1 span {
 				display: block;
 			}
-			nav {
+			.top nav {
 				display: flex;
 				gap: clamp(1.25rem, 3vw, 2.5rem);
 				padding-top: clamp(0.4rem, 1.4vw, 1.1rem);
 				pointer-events: auto;
 			}
-			nav a {
+			.top nav a {
 				display: inline-flex;
 				align-items: center;
 				gap: 0.5rem;
@@ -133,16 +279,16 @@ import { LINKEDIN_URL, SITE_DESCRIPTION, SITE_TITLE } from '../consts';
 				font-family: var(--font-display);
 				font-size: clamp(1.2rem, 1.6vw, 1.35rem);
 				font-stretch: 112%;
-				font-weight: 650;
+				font-weight: 700;
 				letter-spacing: 0.01em;
 				text-decoration: none;
 				background: linear-gradient(var(--sun), var(--sun)) left bottom / 100% 2px no-repeat;
 				transition: background-size 320ms var(--ease-out);
 			}
-			nav a:hover {
+			.top nav a:hover {
 				background-size: 100% 6px;
 			}
-			nav svg {
+			.top nav svg {
 				width: 0.9em;
 				height: 0.9em;
 				fill: none;
@@ -152,29 +298,105 @@ import { LINKEDIN_URL, SITE_DESCRIPTION, SITE_TITLE } from '../consts';
 				stroke-linejoin: round;
 				transition: translate 320ms var(--ease-out);
 			}
-			nav a:hover svg {
+			.top nav a:hover svg {
 				translate: 3px 0;
 			}
 
-			.how {
+			/* The foot of the page lies on the cloud deck, so its ink follows the deck:
+			   night ink on bright cloud, pale on a rain or storm deck. */
+			.foot {
+				--on-deck: var(--ink);
+				--focus: var(--on-deck);
 				position: absolute;
 				z-index: 1;
-				left: clamp(1.25rem, 4.5vw, 4rem);
-				bottom: clamp(1.25rem, 4.5vh, 2.75rem);
-				max-width: 30ch;
-				margin: 0;
-				color: var(--ink);
+				inset: auto clamp(1.25rem, 4.5vw, 4rem) clamp(1.25rem, 4.5vh, 2.75rem);
+				display: flex;
+				align-items: flex-end;
+				justify-content: space-between;
+				gap: 1rem 2.5rem;
+				color: var(--on-deck);
 				font-family: var(--font-display);
 				font-size: 0.95rem;
 				font-weight: 500;
 				line-height: 1.45;
 				pointer-events: none;
+				transition: color 900ms var(--ease-out);
+			}
+			:global([data-deck='dark']) .foot {
+				--on-deck: #e9eefb;
+			}
+			.how {
+				max-width: 30ch;
+				margin: 0;
+			}
+			.below {
+				max-width: 30rem;
+				text-align: right;
+			}
+			.below p {
+				margin: 0;
+			}
+			/* The page's third voice after the name and the links: what the weather is, in one sentence. */
+			.report {
+				font-size: clamp(1rem, 0.86rem + 0.6vw, 1.3rem);
+				font-stretch: 110%;
+				font-weight: 700;
+				letter-spacing: -0.01em;
+				line-height: 1.25;
+				font-variant-numeric: tabular-nums;
+				overflow-wrap: anywhere;
+				text-wrap: balance;
+			}
+			.below .source {
+				max-width: 38ch;
+				margin-top: 0.45rem;
+				margin-left: auto;
+				font-size: 0.8rem;
+				text-wrap: pretty;
+			}
+			.below :global(a) {
+				color: inherit;
+				text-decoration: none;
+				background: linear-gradient(var(--sun), var(--sun)) left bottom / 100% 2px no-repeat;
+				padding-bottom: 0.1rem;
+				pointer-events: auto;
+				transition: background-size 320ms var(--ease-out);
+			}
+			.below :global(a:hover) {
+				background-size: 100% 4px;
+			}
+			.preview {
+				display: flex;
+				flex-wrap: wrap;
+				justify-content: flex-end;
+				gap: 0.35rem 0.9rem;
+				padding-top: 0.5rem;
+				font-size: 0.8rem;
+			}
+			.preview :global(a[aria-current]) {
+				background-size: 100% 4px;
+				font-weight: 700;
+			}
+			@media (max-width: 44rem) {
+				.foot {
+					flex-direction: column-reverse;
+					align-items: flex-start;
+				}
+				.below {
+					text-align: left;
+				}
+				.below .source {
+					margin-left: 0;
+				}
+				.preview {
+					justify-content: flex-start;
+				}
 			}
 			.how .touch {
 				display: none;
 			}
 			@media (pointer: coarse) {
-				nav a {
+				.top nav a {
 					padding-block: 0.7rem;
 				}
 				.how .fine {
@@ -184,10 +406,17 @@ import { LINKEDIN_URL, SITE_DESCRIPTION, SITE_TITLE } from '../consts';
 					display: inline;
 				}
 			}
+			@media (pointer: coarse) {
+				.preview :global(a) {
+					padding-block: 0.55rem;
+				}
+			}
 			@media (prefers-reduced-motion: reduce) {
 				canvas,
-				nav a,
-				nav svg {
+				.top nav a,
+				.top nav svg,
+				.foot,
+				.below :global(a) {
 					transition: none;
 				}
 			}
