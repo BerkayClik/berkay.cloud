@@ -7,27 +7,23 @@ lang: en
 
 My biggest problem on the PS5 is the NBA 2K27 nights I play with friends every evening. We've min-maxed the thing so hard that even the delay in PlayStation's own voice chat started to bother us :D So we said, fine, let's move to Discord. And Discord is blocked in Turkey, of course.
 
-On a PC this is easy. You run GoodbyeDPI and you're done. A PS5 has nothing like that. You can't install anything, there's no VPN setting, all you get is a handful of boxes in the network settings.
+On a PC you run GoodbyeDPI and move on, but you can't install anything on a PS5 and it has no VPN setting either. All you get is a few fields in the network settings.
 
-We sorted it out in one evening, but it was not a straight line. The Pi wouldn't boot, then it booted and couldn't find the WiFi, then the plan that looked great on paper fell over at the first measurement... I wrote all of it down in order, including the parts where I was being dumb. The commands and config files are here too, in case you want to build the same thing.
+We got it working in one evening by putting a Raspberry Pi Zero next to the router. Quite a few things went wrong along the way and I wrote those down too, in the order they happened, including the parts where I was being dumb. The commands and config files are in the post in case you want to build the same thing.
 
-By the way, Claude Code did most of the work. It was the one SSH'd into the Pi, writing the commands and taking the measurements. I plugged in cables, counted blinks, fiddled with the PS5's settings and reported what was on the screen.
+I should say up front that Claude Code did most of the work. It was the one SSH'd into the Pi, running the commands and taking the measurements, while I plugged in cables, went through the PS5's settings and typed back what I saw on the screen.
 
-## First I wanted to mess with the router
+## Why not on the router
 
-The router is a TP-Link EX530v and the ISP is Turkcell Superonline. My first thought was the router itself. Flash OpenWrt, install zapret on it, and the whole house is sorted.
+The ISP is Turkcell Superonline and the router is the TP-Link EX530v they gave us. My first idea was to flash OpenWrt on the router and install zapret there, which would have unblocked Discord on every device in the house.
 
-No luck. The EX530v shows up on OpenWrt's site but it isn't officially supported and there's no image to download. You'd have to open the case, wire into the serial port on the board, and if one step goes wrong the router may never boot again. It's not even my router, it belongs to the ISP.
+The EX530v is listed on OpenWrt's site, but it isn't officially supported and there's no image to download. Installing it means opening the case and wiring into the serial port on the board, and if one step goes wrong the router may never boot again. Since the router belongs to the ISP, I didn't try. I had a Raspberry Pi Zero 2 W at home that I'd set up a while ago, so I used that.
 
-I didn't go there. I had a Raspberry Pi Zero 2 W lying around that I'd set up a while ago, so I dug that out.
+## Flashing the Pi without a card reader
 
-## The Pi wouldn't boot
+When I plugged the Pi in it didn't show up on the network, and the green light on it kept blinking. It turns out the blinking is an error code and you have to count the blinks. On the first count I wasn't sure if it was seven or eight, at one point the seventh looked longer to me, and in the end I decided they were all short. Seven short blinks means "kernel not found", so the system on the SD card was broken and I had to rewrite the card.
 
-I plugged it in. The green light blinks, the Pi is nowhere on the network. Turns out that blinking is an error code and I was supposed to count it. First I said seven or eight. Then the seventh one looked longer to me. In the end I settled on all of them being short. Seven short blinks means "kernel not found", so the system on the SD card was gone and the card needed to be rewritten.
-
-Great, except I have an M4 MacBook Air. No SD card slot, and no card reader either.
-
-This is where I learned a nice trick. With no SD card inserted, a Pi Zero tries to boot over USB. Raspberry Pi's `rpiboot` tool can turn a Pi in that state into a card reader.
+I have an M4 MacBook Air, which has no SD card slot, and I don't own a card reader. Luckily a Pi Zero tries to boot over USB when there's no SD card in it, and Raspberry Pi's `rpiboot` tool turns a Pi in that state into a card reader.
 
 ![The ports on a Pi Zero 2 W and the steps for mounting its SD card on a Mac without a card reader](./02-pi-ports.png)
 
@@ -43,18 +39,14 @@ Once the card showed up on the Mac as a disk, this is what I picked in Raspberry
 - Device: Raspberry Pi Zero 2 W
 - OS: Raspberry Pi OS Lite (64-bit)
 - Hostname: `pizero`
-- WiFi: the name and password of the 2.4 GHz network at home, country TR
+- WiFi: the SSID and password of the 2.4 GHz network at home, country TR
 - SSH: on
 
-## The Pi booted, and then it wouldn't join the WiFi
+## WiFi and a static IP
 
-Card written, Pi plugged in, and we wait. Seven minutes later, still no Pi.
+I wrote the card and plugged the Pi back in, but after seven minutes it still wasn't on the network. The Zero 2 W only sees 2.4 GHz, and our router had 2.4 and 5 GHz on the same SSID (I had looked at the admin page and thought 2.4 GHz was switched off). We gave the two bands separate SSIDs, I pulled the Pi's plug and put it back, and a minute later it connected. We did both at the same time, so I don't know which one fixed it.
 
-The Zero 2 W only sees 2.4 GHz. Our router had 2.4 and 5 GHz under one network name, and when I looked at the admin page I thought 2.4 was switched off. It wasn't. Anyway, we split them into two names, I pulled the Pi's plug and put it back, and a minute later it was on the network.
-
-Which one fixed it, the split or the power cycle? No idea. We did both at the same time.
-
-The rest was easy. I copied the Mac's SSH key over and we gave the Pi a fixed address.
+After that I copied the Mac's SSH key to the Pi and we gave the Pi a static IP.
 
 ```bash
 ssh-copy-id user@192.168.1.9
@@ -64,36 +56,36 @@ sudo nmcli con mod "CONNECTION_NAME" ipv4.method manual \
   ipv4.addresses 192.168.1.250/24 ipv4.gateway 192.168.1.1 ipv4.dns 1.1.1.1
 ```
 
-We picked 192.168.1.250 on the theory that "the router surely doesn't hand out addresses that high". Later we checked, and the router hands out everything from 192.168.1.2 to 254. Good thing we looked. We reserved that address for the Pi in the router's admin page so it can't go to another device.
+We had picked 192.168.1.250 assuming the router's DHCP wouldn't hand out addresses that high. When we checked later, it was handing out everything from 192.168.1.2 to 254, so we reserved that IP for the Pi in the router's admin page.
 
-## The block has two layers
+## How the block works
 
-Before installing anything, we looked at how the block actually works.
+Before installing anything we looked at how Superonline blocks Discord, and found two separate layers.
 
 ![Superonline blocking Discord in two layers, DNS and DPI](./01-the-block.png)
 
-The first layer is DNS. Ask the router's DNS for `discord.com` and you don't get Discord's address, you get something unrelated.
+The first is DNS. When you ask the router's DNS for `discord.com`, it returns an unrelated IP instead of Discord's.
 
 ```bash
 dig +short discord.com @192.168.1.1   # 195.175.254.2
-dig +short discord.com @1.1.1.1       # 162.159.x.x, the real addresses
+dig +short discord.com @1.1.1.1       # 162.159.x.x, the real IPs
 ```
 
-If only changing DNS were the end of it. Try to connect to the real address and the connection times out. Go to the very same IP under the name `cloudflare.com` and it answers.
+Switching DNS to 1.1.1.1 isn't enough, because a connection to the real IP times out. A connection to the same IP with `cloudflare.com` as the SNI gets an answer.
 
 ```bash
-# Same IP, two different server names
+# Same IP, two different SNIs
 curl -m 8 --resolve discord.com:443:162.159.137.232 https://discord.com/          # times out
 curl -m 8 -k --resolve cloudflare.com:443:162.159.137.232 https://cloudflare.com/  # 301
 ```
 
-So there is a box sitting on the path that reads the first packet of the TLS handshake, sees Discord's name in it and swallows the connection. That's the second layer, and its name is DPI.
+So there is a device on the path that reads the first packet of the TLS handshake and drops it when the SNI is Discord's. That is the second layer, DPI.
 
-GoodbyeDPI fools exactly this second layer, but it only runs on Windows. Its Linux counterpart is zapret, so that's what went on the Pi.
+GoodbyeDPI gets past this second layer, but it only runs on Windows. zapret does the same job on Linux, so that's what we installed on the Pi.
 
-## Installing zapret and finding the method that works
+## zapret and the strategy that works
 
-Prebuilt zapret binaries are on GitHub. We downloaded them and also checked that the files inside match the published SHA-256 list.
+zapret's binaries are in its GitHub releases. After downloading them we compared the files' checksums against the published SHA-256 list.
 
 ```bash
 V=v72.13
@@ -104,9 +96,9 @@ grep linux-arm64/ sha256sum.txt | sha256sum -c -
 sudo mkdir -p /opt/zapret && sudo cp -a zapret-$V/. /opt/zapret/
 ```
 
-The tool that does the work is `nfqws`. It tampers with outgoing packets. There are plenty of ways to tamper, and which one works depends on your ISP. We tried five and four of them flopped.
+The tool inside zapret that does the work is `nfqws`. It changes outgoing packets in ways the DPI can't follow, there are many different strategies for that, and which one works depends on your ISP. We tried five and only the last one worked.
 
-| Method | Result |
+| Strategy | Result |
 |---|---|
 | `multisplit` | cut off in 0.2 s |
 | `multidisorder` | cut off in 0.2 s |
@@ -116,19 +108,19 @@ The tool that does the work is `nfqws`. It tampers with outgoing packets. There 
 
 ![nfqws sending a fake packet first and slipping the real one through behind it](./05-fake-packet.png)
 
-In the method that works, nfqws sends a fake packet ahead of the real handshake packet. The fake one carries an option called a TCP MD5 signature. The DPI box looks at the fake and goes "nothing to see here", Discord's server throws that packet in the bin, and the real packet coming up behind it goes on its way.
+In the strategy that works, nfqws sends a fake packet ahead of the real handshake packet and adds a TCP MD5 signature option to it. The DPI looks at the fake packet and treats the connection as harmless. Discord's server isn't expecting an MD5 option, so it drops that packet, and the handshake then completes normally with the real packet that follows.
 
-That's how it is on my line. On another ISP, maybe even at another exchange of the same ISP, a completely different method might be the one. zapret ships with `blockcheck.sh`, which does this trial and error for you.
+That result is for my line. On another ISP (maybe even at another exchange of the same ISP) a different strategy may be the one that works. zapret ships with `blockcheck.sh`, which runs these trials automatically.
 
-## The first plan died at the first measurement
+## First plan: the Pi as the gateway
 
-A PS5 has no setting for "send only Discord over there". There is one gateway. If I made the Pi the gateway, all of the PS5's traffic would go through the Pi's 2.4 GHz WiFi, and game downloads would drop to that speed. Exactly what I didn't want.
+A PS5 has no setting for sending only Discord traffic somewhere else, you enter a single gateway. If I made the Pi the gateway, all of the PS5's traffic would go through the Pi's 2.4 GHz WiFi and game downloads would drop to that speed, which I didn't want.
 
-So we got clever. The only packets nfqws needs to touch are the ones leaving the PS5. Make the Pi a router without NAT, we said, and outgoing packets pass through the Pi while incoming ones come straight back from the router to the PS5, so download speed stays where it was. It looked lovely on paper.
+The only packets nfqws needs to change are the ones leaving the PS5, so we tried this: set the Pi up as a router that doesn't NAT, so outgoing packets pass through the Pi while incoming packets come straight back from the router to the PS5. We expected download speed to be unaffected that way.
 
 ![In the first plan, outgoing packets go through the Pi and incoming ones come straight from the router](./03-first-plan.png)
 
-We put the Mac in the PS5's place and measured.
+We tested with the Mac in place of the PS5 first.
 
 | | Straight to the router | Through the Pi |
 |---|---|---|
@@ -137,23 +129,23 @@ We put the Mac in the PS5's place and measured.
 | Upload | 38 Mbps | 31-34 Mbps |
 | Discord | blocked | works |
 
-Discord opened, ping held, upload was fine. The download got 32 kilobytes and stopped. We waited ten seconds and not one more byte arrived.
+Discord opened and ping and upload stayed about the same, but the download stopped after 32 KB and didn't continue even though we waited ten seconds.
 
-Why, I don't know for sure. My guess is that when the router sees one direction of a connection coming from one device and the other direction from a different one, it decides the acknowledgements are invalid and drops them. We didn't chase it, because a better idea had already turned up.
+I'm not sure why. My guess is that when the router sees one direction of a connection coming from one device and the other direction from a different one, it treats the ACKs as invalid and drops them. We didn't dig into it because a simpler idea had come up by then.
 
-## In the plan that works, the only thing that changes on the PS5 is DNS
+## The plan that works: change only DNS
 
-The second idea is simpler. The PS5's gateway is still the router and we leave that alone. The only change is DNS, which now points at the Pi. The Pi pulls Discord's names toward itself, takes the connection that arrives, gets it past the block and carries it to Discord. Nothing else ever goes near the Pi.
+In the second idea the PS5's gateway stays the router, and we only enter the Pi as its DNS. When the PS5 asks for a Discord domain the Pi answers with its own IP, then takes the connection from the PS5, gets it past the DPI and passes it on to Discord. Traffic that isn't Discord never reaches the Pi.
 
 ![The three separate paths in the working plan: DNS, Discord and everything else](./04-working-plan.png)
 
-Three pieces run on the Pi. Packages first.
+Three things run on the Pi: dnsmasq, nginx and nfqws. The first two come from apt.
 
 ```bash
 sudo apt install -y --no-install-recommends nginx-light libnginx-mod-stream dnsmasq
 ```
 
-We keep Discord's domains in one file and all three pieces read from it.
+We keep Discord's domains in one file and all three read the list from it.
 
 ```
 # /opt/ps5gw/discord-hosts.txt
@@ -179,7 +171,7 @@ discordactivities.com
 dis.gd
 ```
 
-The first piece is dnsmasq. When someone asks for one of Discord's names it says "that's me" and hands out the Pi's address. Every other query it passes on to the router, same as before.
+When one of the domains in the list is queried, dnsmasq answers with the Pi's IP. It forwards every other query to the router's DNS, same as before.
 
 ```bash
 {
@@ -194,9 +186,9 @@ The first piece is dnsmasq. When someone asks for one of Discord's names it says
 } | sudo tee /etc/dnsmasq.d/ps5gw.conf
 ```
 
-The `local=` lines came later. Without them dnsmasq was passing the IPv6 lookups for those same names on to the router, and Superonline answers those with a fake address too.
+We added the `local=` lines later. Without them dnsmasq was forwarding the IPv6 queries for those same domains to the router, and Superonline answers those with a fake IP too.
 
-So the PS5 connects to the Pi thinking it's talking to Discord. nginx is waiting there. It doesn't decrypt TLS, and it couldn't if it wanted to. It reads the server name in the handshake and forwards the connection to that name's real address, that's all.
+So the PS5 connects to nginx on the Pi thinking it's talking to Discord. nginx doesn't decrypt TLS (it couldn't anyway), it only reads the SNI in the handshake and proxies the connection to that domain's real IP.
 
 ```nginx
 # /etc/nginx/nginx.conf
@@ -208,7 +200,7 @@ include /etc/nginx/modules-enabled/*.conf;
 events { worker_connections 512; }
 
 stream {
-    # Real addresses have to come from 1.1.1.1, not from the dnsmasq next door
+    # Real IPs have to come from 1.1.1.1, not from the dnsmasq next door
     resolver 1.1.1.1 1.0.0.1 valid=300s ipv6=off;
 
     map $ssl_preread_server_name $target {
@@ -217,7 +209,7 @@ stream {
         .discord.com   $ssl_preread_server_name:$server_port;
         .discord.gg    $ssl_preread_server_name:$server_port;
         .discord.media $ssl_preread_server_name:$server_port;
-        # same again for the other names in the list
+        # same again for the other domains in the list
     }
 
     server {
@@ -235,9 +227,9 @@ stream {
 }
 ```
 
-nginx has to learn the real address from 1.1.1.1. If it asked the dnsmasq next door it would get the Pi's address, turn around and connect to itself.
+nginx's resolver has to be 1.1.1.1, because if it asked the dnsmasq next to it, it would get the Pi's IP and connect to itself.
 
-The third piece is nfqws. Connections leaving the Pi still pass the DPI box, and this is where the fake packet trick comes in. One nftables rule decides which packets go to nfqws.
+Connections leaving the Pi for Discord still pass through the DPI, so this is where nfqws adds the fake packet. An nftables rule decides which packets go to nfqws.
 
 ```
 # /opt/ps5gw/rules.nft
@@ -249,9 +241,9 @@ table ip ps5gw {
 }
 ```
 
-`@ih,0,8 0x16` picks out packets whose TCP payload starts with the byte 0x16, which are TLS handshakes. The rest of the traffic never visits nfqws. The `bypass` at the end is there so traffic keeps flowing if nfqws crashes.
+The `@ih,0,8 0x16` part selects packets whose TCP payload starts with the byte 0x16, which are TLS handshakes, and the rest of the traffic doesn't go to nfqws. The `bypass` at the end keeps traffic flowing if nfqws crashes.
 
-And this is the service that starts all of it on boot.
+This is the systemd service that starts nfqws and the rule on boot.
 
 ```ini
 # /etc/systemd/system/ps5gw.service
@@ -276,36 +268,30 @@ WantedBy=multi-user.target
 sudo systemctl enable --now ps5gw nginx dnsmasq
 ```
 
-Before you touch the PS5, try it from another computer. If this prints 200, the Pi is doing its job.
+Before moving to the PS5 it's worth testing from another computer on the same network. If the command below prints 200, the Pi side works.
 
 ```bash
 curl -s -o /dev/null -w "%{http_code}\n" --resolve discord.com:443:192.168.1.250 https://discord.com/
 ```
 
-The PS5 side takes a minute. Settings, Network, Settings, Set Up Internet Connection, then Advanced Settings on the connection you use. Set DNS to Manual and type 192.168.1.250 as the primary.
+On the PS5, go through Settings, Network, Settings, Set Up Internet Connection to Advanced Settings on the connection you use. Set DNS Settings to Manual and enter 192.168.1.250 as Primary DNS.
 
-## Where we got stuck
+## Problems that showed up later
 
-I logged in, my servers showed up, I thought that was it. Then I joined a voice channel and the screen just sat there on "joining".
+When I logged in to Discord on the PS5 my servers showed up, but when I joined a voice channel the screen stayed on "joining". Discord connects to its voice servers on Cloudflare's other HTTPS ports instead of 443, and the address the PS5 was trying to reach turned out to be `c-fra08-….discord.media:2053`. We added 2053, 2083, 2087, 2096 and 8443 to nginx and to the nftables rule, which is why those ports are in the files above.
 
-Voice chat doesn't go over 443, as it turns out. Discord connects to its voice servers on Cloudflare's other HTTPS ports, and the address the PS5 was after turned out to be `c-fra08-….discord.media:2053`. We added 2053, 2083, 2087, 2096 and 8443 to nginx and to the nftables rule. That's why those ports are in the files above.
-
-We also turned off WiFi power saving, which was adding latency.
+We also turned off WiFi power save on the Pi because it was adding delay.
 
 ```bash
 printf "[connection]\nwifi.powersave = 2\n" | sudo tee /etc/NetworkManager/conf.d/wifi-powersave-off.conf
 ```
 
-Then there's the secondary DNS. On the PS5 I had put the Pi as primary and 1.1.1.1 as secondary. We looked at the logs and the PS5 had sent the Pi a grand total of five queries, none of them for Discord. Most likely the PS5 was asking 1.1.1.1 about Discord, getting the real address, going there directly and running into the block. I restarted the PS5 and it sorted itself out. The secondary is still 1.1.1.1. I left it that way so games keep working if the Pi ever goes down.
+Another problem came from the secondary DNS. On the PS5 I had entered the Pi as Primary DNS and 1.1.1.1 as Secondary DNS. When we looked at the logs on the Pi, the PS5 had sent five queries in total and none of them were for Discord. Most likely the PS5 was asking 1.1.1.1 about Discord, getting the real IP, going there directly and hitting the block. Restarting the PS5 fixed it. I left Secondary DNS at 1.1.1.1 so that games keep working if the Pi goes down.
 
-## Where things stand
+## Where it stands now
 
-No delay in voice, no dropouts, and ping in game is the same. All good.
+Right now there's no delay or dropouts in voice, and ping in game is the same as before. When we checked the Pi during a voice chat, the PS5 had four connections open and about 20 kbit/s was passing through the Pi, so the Pi is almost idle. Game, download and PSN traffic doesn't reach the Pi (it couldn't, IP forwarding is off on the Pi), and the audio goes straight from the PS5 to Discord over UDP.
 
-We checked the Pi while I was in a voice channel. The PS5 had four connections open and the Pi was carrying about 20 kbit/s. Games, downloads, PSN, none of it goes near the Pi. It couldn't anyway, forwarding is off on the Pi. The audio itself goes straight to Discord over UDP as well.
-
-It has its weak spots, sure. The Pi has to sit next to the router, and if it goes down, so does Discord. Discord's own speed depends on the Pi's WiFi. We measured 11 Mbps on a small file, which is plenty for chat. And the method depends on the ISP: `md5sig` works on Superonline and may not work on another line.
-
-Meanwhile the Pi sits there almost idle while doing all of this.
+It has downsides too. The Pi has to sit next to the router, and if it goes down, so does Discord. Discord's message and file speed depends on the Pi's WiFi. We measured 11 Mbps on a small file, which is enough for chat. The strategy also depends on the ISP: `md5sig` works on Superonline and may not work on another line.
 
 All the config files and code are on GitHub: [BerkayClik/ps5-discord-pi-zero](https://github.com/BerkayClik/ps5-discord-pi-zero).
