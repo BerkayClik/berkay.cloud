@@ -1,0 +1,22 @@
+src/content/blog/en/ps5-discord-pi-zero/index.md
+  s_dae080faba98a7::t_ddee61e4605394 10,12,14,16,18,20,22,24,26,42,45,47,49,59,61,63,67,71,74,77,82,84,86,88,99,101,111,113,115,117,119,123,132,134,136,138,142,148,174,189,191,203,212,230,232,244,246,271,277,279,281,283,289,291,293,295
+src/content/blog/ps5-discord-pi-zero/index.md
+  s_dae080faba98a7::t_97c42589ac4298 10,117
+  s_dae080faba98a7::t_e9515381f85a49 12,14,16,18,20,22,24,26,37,40-42,45,47,49,54-55,59,61,63,67,71,74,77-78,82,84,86,88,99,101,105,109,111,113,115,119,123,128-129,132,134,136,138,142,148,174,189,191,203,212,230,232,244,246,271,277,279,281,283,289,291,293,295,297
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ad15458eba0e91cb3bd03b39c3a7cf8a4f0bfa7d",
+  "prompts": {},
+  "sessions": {
+    "s_dae080faba98a7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "32238a9d-e231-4730-9378-d3b51cf9bd42",
+        "model": "claude-mythos-5-2"
+      },
+      "human_author": "BerkayClik <31419720+BerkayClik@users.noreply.github.com>"
+    }
+  }
+}
