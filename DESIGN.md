@@ -135,6 +135,8 @@ Radii are small: 0.3rem on inline code, 0.6rem on code blocks, quotes and images
 - **The ball:** enamel-gloss sphere printed with the BERKAY artwork. It rolls exactly as far as it travels, turns its print to the camera at rest, dents the cloud it sits on and throws a long shadow.
 - **Weather report:** one sentence in a cabin-announcement voice, "Below us: Istanbul. Light rain, 10 °C.", with a line of fine print under it: how the city was guessed, and a ruled link to Open-Meteo. When the city or the weather is unknown the sentence says so plainly and the sky stays on its default.
 
+- **Share card:** 1200x630, one per post and one for the site (`public/og/`). The real sky in its default weather, the title in Night Ink on the deck at bottom left, `berkay.cloud` in white at top left, the ball parked on the right. After adding a post or changing a title, run `node scripts/og-cards.mjs` with the dev server on.
+
 ## Weather
 
 The landing page's sky follows the weather in the visitor's city. The rule that makes this one place rather than eight pictures: **the seat never moves.** The camera, the horizon, the sun's position, the ball's resting place and the lettering are the same in every sky. Weather may change three things only: what the deck is made of, what hangs above the seat, and how the light gets through. There are no weather icons, no falling rain or snow, no lightning bolts, and the camera never goes below the deck.

@@ -1,4 +1,5 @@
 ---
+import { existsSync } from 'node:fs';
 import Head from '../components/Head.astro';
 import SiteFooter from '../components/SiteFooter.astro';
 import SiteHeader from '../components/SiteHeader.astro';
@@ -12,13 +13,24 @@ interface Props {
 
 const { post, versions } = Astro.props;
 const { title, description, pubDate, lang } = post.data;
+// A post without a card yet falls back to the site's own (see scripts/og-cards.mjs).
+const card = `/og/${post.id}.jpg`;
+const shareImage = existsSync(`public${card}`) ? card : undefined;
 const alternates = versions.map((version) => ({ lang: version.data.lang, href: urlOf(version) }));
 ---
 
 <!doctype html>
 <html lang={lang}>
 	<head>
-		<Head title={`${title} | ${SITE_TITLE}`} description={description} article alternates={versions.length > 1 ? alternates : []} />
+		<Head
+			title={`${title} | ${SITE_TITLE}`}
+			shareTitle={title}
+			description={description}
+			shareImage={shareImage}
+			lang={lang}
+			published={pubDate}
+			alternates={versions.length > 1 ? alternates : []}
+		/>
 	</head>
 	<body class="page">
 		<SiteHeader />

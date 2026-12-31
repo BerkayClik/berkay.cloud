@@ -6,13 +6,20 @@ import { SITE_TITLE } from '../consts';
 interface Props {
 	title: string;
 	description: string;
-	article?: boolean;
+	/** Title for share cards, without the site's name. */
+	shareTitle?: string;
+	/** Path of the 1200x630 share card; made by scripts/og-cards.mjs. */
+	shareImage?: string;
+	lang?: 'tr' | 'en';
+	/** Set on posts only. */
+	published?: Date;
 	alternates?: { lang: string; href: string }[];
 }
 
-const { title, description, article = false, alternates = [] } = Astro.props;
+const { title, description, shareTitle = title, shareImage = '/og/site.jpg', lang = 'en', published, alternates = [] } = Astro.props;
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
-const shareImage = new URL('/apple-touch-icon.png', Astro.site);
+const shareImageURL = new URL(shareImage, Astro.site);
+const locale = { tr: 'tr_TR', en: 'en_US' };
 ---
 
 <meta charset="utf-8" />
@@ -28,11 +35,18 @@ const shareImage = new URL('/apple-touch-icon.png', Astro.site);
 
 <title>{title}</title>
 <meta name="description" content={description} />
+<meta name="author" content={SITE_TITLE} />
 
-<meta property="og:type" content={article ? 'article' : 'website'} />
+<meta property="og:type" content={published ? 'article' : 'website'} />
+{published && <meta property="article:published_time" content={published.toISOString()} />}
 <meta property="og:site_name" content={SITE_TITLE} />
 <meta property="og:url" content={canonicalURL} />
-<meta property="og:title" content={title} />
+<meta property="og:locale" content={locale[lang]} />
+<meta property="og:title" content={shareTitle} />
 <meta property="og:description" content={description} />
-<meta property="og:image" content={shareImage} />
-<meta name="twitter:card" content="summary" />
+<meta property="og:image" content={shareImageURL} />
+<meta property="og:image:type" content="image/jpeg" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content={shareTitle} />
+<meta name="twitter:card" content="summary_large_image" />
